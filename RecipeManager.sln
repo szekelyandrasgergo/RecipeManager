@@ -1,0 +1,28 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RecipeManager.Web", "RecipeManager.Web\RecipeManager.Web.csproj", "{247E0565-6C3C-4565-8C4C-BDB79FFF434B}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RecipeManager.Core", "RecipeManager.Core\RecipeManager.Core.csproj", "{093D9084-9E45-4F75-A896-53B90EC0B6A9}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RecipeManager.Tests", "RecipeManager.Tests\RecipeManager.Tests.csproj", "{5308FD13-1043-4803-BD5C-CC2F34F8CF42}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{247E0565-6C3C-4565-8C4C-BDB79FFF434B}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{247E0565-6C3C-4565-8C4C-BDB79FFF434B}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{247E0565-6C3C-4565-8C4C-BDB79FFF434B}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{247E0565-6C3C-4565-8C4C-BDB79FFF434B}.Release|Any CPU.Build.0 = Release|Any CPU
+		{093D9084-9E45-4F75-A896-53B90EC0B6A9}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{093D9084-9E45-4F75-A896-53B90EC0B6A9}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{093D9084-9E45-4F75-A896-53B90EC0B6A9}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{093D9084-9E45-4F75-A896-53B90EC0B6A9}.Release|Any CPU.Build.0 = Release|Any CPU
+		{5308FD13-1043-4803-BD5C-CC2F34F8CF42}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{5308FD13-1043-4803-BD5C-CC2F34F8CF42}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{5308FD13-1043-4803-BD5C-CC2F34F8CF42}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{5308FD13-1043-4803-BD5C-CC2F34F8CF42}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+EndGlobal
