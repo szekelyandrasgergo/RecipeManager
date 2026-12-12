@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using RecipeManager.Core.Services;
 using RecipeManager.Data;
 using RecipeManager.Web.Components;
 
@@ -6,6 +7,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
+builder.Services.AddScoped<IRecipeService, RecipeService>();
 
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlite("Data Source=recipes.db"));
