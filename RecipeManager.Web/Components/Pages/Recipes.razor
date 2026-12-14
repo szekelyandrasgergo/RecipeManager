@@ -6,13 +6,15 @@
 
 <h3>Receptek listája</h3>
 
+<a href="/recipes/create" class="btn btn-primary mb-3">Új recept</a>
+
 @if (recipes == null)
 {
     <p><em>Betöltés...</em></p>
 }
 else if (!recipes.Any())
 {
-    <p>Nincs még recept az adatbázisban. <a href="/recipes/create">Hozz létre egyet!</a></p>
+    <p>Nincs még recept az adatbázisban.</p>
 }
 else
 {
