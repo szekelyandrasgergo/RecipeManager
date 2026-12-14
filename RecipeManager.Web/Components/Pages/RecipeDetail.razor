@@ -1,0 +1,54 @@
+﻿@page "/recipes/{id:int}"
+@rendermode InteractiveServer
+@using RecipeManager.Core.Models
+@using RecipeManager.Core.Services
+@inject IRecipeService RecipeService
+@inject NavigationManager Navigation
+
+@if (recipe == null)
+{
+    <p><em>Betöltés...</em></p>
+}
+else
+{
+    <h3>@recipe.Name</h3>
+    <p>Forrás: @(recipe.SourceUrl ?? "Manuális felvitel")</p>
+
+    <a href="/recipes/@Id/new-version" class="btn btn-primary">Új verzió hozzáadása</a>
+    <h5>Verziók</h5>
+    <ul>
+        @foreach (var version in recipe.Versions.OrderByDescending(v => v.VersionNumber))
+        {
+            <li>
+                <strong>@version.VersionNumber. verzió</strong> 
+                (Előkészítés: @version.PrepTimeMinutes perc, Főzés: @version.CookTimeMinutes perc)
+                <ul>
+                    @foreach (var ing in version.Ingredients)
+                    {
+                        <li>@ing.Name - @ing.Quantity</li>
+                    }
+                </ul>
+                <p>@version.Instructions</p>
+            </li>
+        }
+    </ul>
+
+    <button class="btn btn-danger" @onclick="DeleteRecipe">Törlés</button>
+    <a href="/recipes" class="btn btn-secondary">Vissza a listához</a>
+}
+
+@code {
+    [Parameter] public int Id { get; set; }
+    private Recipe? recipe;
+
+    protected override async Task OnInitializedAsync()
+    {
+        recipe = await RecipeService.GetRecipeAsync(Id);
+    }
+
+    private async Task DeleteRecipe()
+    {
+        await RecipeService.DeleteRecipeAsync(Id);
+        Navigation.NavigateTo("/recipes");
+    }
+}

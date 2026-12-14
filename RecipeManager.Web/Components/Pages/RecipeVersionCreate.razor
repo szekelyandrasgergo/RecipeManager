@@ -1,0 +1,92 @@
+﻿@page "/recipes/{recipeId:int}/new-version"
+@rendermode InteractiveServer
+@using RecipeManager.Core.Models
+@using RecipeManager.Core.Services
+@inject IRecipeService RecipeService
+@inject NavigationManager Navigation
+
+<h3>Új verzió létrehozása</h3>
+
+@if (recipe == null)
+{
+    <p><em>Betöltés...</em></p>
+}
+else
+{
+    <h4>Recept: @recipe.Name</h4>
+
+    <EditForm Model="@newVersion" OnValidSubmit="SaveVersion" FormName="CreateVersion">
+        <div class="row">
+            <div class="col-md-6 mb-3">
+                <label>Előkészítési idő (perc):</label>
+                <InputNumber @bind-Value="newVersion.PrepTimeMinutes" class="form-control" />
+            </div>
+            <div class="col-md-6 mb-3">
+                <label>Főzési idő (perc):</label>
+                <InputNumber @bind-Value="newVersion.CookTimeMinutes" class="form-control" />
+            </div>
+        </div>
+
+        <div class="mb-3">
+            <label>Elkészítési útmutató:</label>
+            <InputTextArea @bind-Value="newVersion.Instructions" class="form-control" rows="4" />
+        </div>
+
+        <h5>Összetevők</h5>
+        @foreach (var ingredient in newVersion.Ingredients)
+        {
+            <div class="row mb-2">
+                <div class="col">
+                    <InputText @bind-Value="ingredient.Name" placeholder="Összetevő neve" class="form-control" />
+                </div>
+                <div class="col">
+                    <InputText @bind-Value="ingredient.Quantity" placeholder="Mennyiség (pl. 200g)" class="form-control" />
+                </div>
+            </div>
+        }
+        <button type="button" class="btn btn-secondary btn-sm mb-3" @onclick="AddIngredient">+ Új összetevő</button>
+
+        <br />
+        <button type="submit" class="btn btn-primary mt-3">Új verzió mentése</button>
+        <a href="/recipes/@RecipeId" class="btn btn-outline-secondary mt-3">Mégse</a>
+    </EditForm>
+}
+
+@code {
+    [Parameter] public int RecipeId { get; set; }
+    private Recipe? recipe;
+    private RecipeVersion newVersion = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        recipe = await RecipeService.GetRecipeAsync(RecipeId);
+        if (recipe != null && recipe.Versions.Any())
+        {
+            var latest = recipe.Versions.OrderByDescending(v => v.VersionNumber).First();
+            newVersion.PrepTimeMinutes = latest.PrepTimeMinutes;
+            newVersion.CookTimeMinutes = latest.CookTimeMinutes;
+            newVersion.Instructions = latest.Instructions;
+
+            newVersion.Ingredients = latest.Ingredients
+                .Select(i => new Ingredient { Name = i.Name, Quantity = i.Quantity })
+                .ToList();
+        }
+        
+        if (!newVersion.Ingredients.Any())
+        {
+            newVersion.Ingredients.Add(new Ingredient());
+        }
+    }
+
+    private void AddIngredient()
+    {
+        newVersion.Ingredients.Add(new Ingredient());
+        StateHasChanged();
+    }
+
+    private async Task SaveVersion()
+    {
+        await RecipeService.AddVersionAsync(RecipeId, newVersion);
+        Navigation.NavigateTo($"/recipes/{RecipeId}");
+    }
+}
