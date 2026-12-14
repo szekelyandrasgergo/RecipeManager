@@ -9,7 +9,7 @@ public class DesignTimeDbContextFactory : IDesignTimeDbContextFactory<AppDbConte
     public AppDbContext CreateDbContext(string[] args)
     {
         var optionsBuilder = new DbContextOptionsBuilder<AppDbContext>();
-        optionsBuilder.UseSqlite("Data Source=recipes.db");
+        optionsBuilder.UseSqlite("Data Source=C:\\Users\\szeke\\Documents\\Projects\\RecipeManager\\recipes.db");
         return new AppDbContext(optionsBuilder.Options);
     }
 }

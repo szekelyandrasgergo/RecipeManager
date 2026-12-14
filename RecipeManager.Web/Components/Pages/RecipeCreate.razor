@@ -1,0 +1,78 @@
+﻿@page "/recipes/create"
+@using RecipeManager.Core.Models
+@using RecipeManager.Core.Services
+@inject IRecipeService RecipeService
+@inject NavigationManager Navigation
+@rendermode InteractiveServer
+
+<h3>Új recept létrehozása</h3>
+
+<EditForm Model="@newRecipe" OnValidSubmit="SaveRecipe" FormName="CreateRecipe">
+    <div class="mb-3">
+        <label class="form-label">Recept neve:</label>
+        <InputText @bind-Value="newRecipe.Name" class="form-control" />
+    </div>
+
+    <h5>Első verzió adatai</h5>
+    <div class="row">
+        <div class="col-md-6 mb-3">
+            <label>Előkészítési idő (perc):</label>
+            <InputNumber @bind-Value="CurrentVersion.PrepTimeMinutes" class="form-control" />
+        </div>
+        <div class="col-md-6 mb-3">
+            <label>Főzési idő (perc):</label>
+            <InputNumber @bind-Value="CurrentVersion.CookTimeMinutes" class="form-control" />
+        </div>
+    </div>
+
+    <div class="mb-3">
+        <label>Elkészítési útmutató:</label>
+        <InputTextArea @bind-Value="CurrentVersion.Instructions" class="form-control" rows="4" />
+    </div>
+
+    <h5>Összetevők</h5>
+    @foreach (var ingredient in CurrentVersion.Ingredients)
+    {
+        <div class="row mb-2">
+            <div class="col">
+                <InputText @bind-Value="ingredient.Name" placeholder="Összetevő neve" class="form-control" />
+            </div>
+            <div class="col">
+                <InputText @bind-Value="ingredient.Quantity" placeholder="Mennyiség (pl. 200g)" class="form-control" />
+            </div>
+        </div>
+    }
+    <button type="button" class="btn btn-secondary btn-sm mb-3" @onclick="AddIngredient">+ Új összetevő</button>
+    
+    <br />
+    <button type="submit" class="btn btn-primary mt-3">Mentés</button>
+    <a href="/recipes" class="btn btn-outline-secondary mt-3">Mégse</a>
+</EditForm>
+
+@code {
+    private Recipe newRecipe = new();
+
+    protected override void OnInitialized()
+    {
+        var initialVersion = new RecipeVersion
+        {
+            VersionNumber = 1,
+            Ingredients = new List<Ingredient> { new Ingredient() }
+        };
+        newRecipe.Versions.Add(initialVersion);
+    }
+
+    private RecipeVersion CurrentVersion => newRecipe.Versions[0];
+
+    private void AddIngredient()
+    {
+        CurrentVersion.Ingredients.Add(new Ingredient());
+        StateHasChanged();
+    }
+
+    private async Task SaveRecipe()
+    {
+        await RecipeService.CreateRecipeAsync(newRecipe);
+        Navigation.NavigateTo("/recipes");
+    }
+}

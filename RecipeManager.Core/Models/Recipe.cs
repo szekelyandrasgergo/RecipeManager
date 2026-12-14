@@ -6,5 +6,5 @@ public class Recipe
     public string Name { get; set; } = string.Empty;
     public string? SourceUrl { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
-    public ICollection<RecipeVersion> Versions { get; set; } = new List<RecipeVersion>();
+    public List<RecipeVersion> Versions { get; set; } = new();
 }
