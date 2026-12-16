@@ -33,7 +33,7 @@ public class RecipeService : IRecipeService
     public async Task<Recipe> CreateRecipeAsync(Recipe recipe)
     {
         var firstVersion = recipe.Versions.FirstOrDefault();
-        if (firstVersion == null)
+        if (firstVersion != null)
         {
             firstVersion.VersionNumber = 1;
         }
