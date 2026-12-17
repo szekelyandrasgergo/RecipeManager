@@ -8,6 +8,8 @@ public interface IRecipeService
     Task<Recipe?> GetRecipeAsync(int id);
     Task<Recipe> CreateRecipeAsync(Recipe recipe);
     Task AddVersionAsync (int recipeId, RecipeVersion version);
+    Task<bool> UpdateVersionAsync(int versionId, RecipeVersion updatedVersion);
+    Task<RecipeVersion?> GetVersionAsync(int versionId);
     Task<bool> UpdateRecipeAsync(int id, Recipe recipe);
     Task<bool> DeleteRecipeAsync(int id);
 }

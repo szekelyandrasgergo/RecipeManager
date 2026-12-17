@@ -19,6 +19,7 @@ else
     <ul>
         @foreach (var version in recipe.Versions.OrderByDescending(v => v.VersionNumber))
         {
+            <a href="/recipes/versions/@version.Id/edit" class="btn btn-sm btn-outline-primary">Szerkesztés</a>
             <li>
                 <strong>@version.VersionNumber. verzió</strong> 
                 (Előkészítés: @version.PrepTimeMinutes perc, Főzés: @version.CookTimeMinutes perc)

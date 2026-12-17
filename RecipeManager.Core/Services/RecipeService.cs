@@ -63,6 +63,38 @@ public class RecipeService : IRecipeService
         
         
     }
+    
+    public async Task<bool> UpdateVersionAsync(int versionId, RecipeVersion updatedVersion)
+    {
+        var existingVersion = await _context.RecipeVersions
+            .Include(v => v.Ingredients)
+            .FirstOrDefaultAsync(v => v.Id == versionId);
+
+        if (existingVersion == null) return false;
+
+        existingVersion.Instructions = updatedVersion.Instructions;
+        existingVersion.PrepTimeMinutes = updatedVersion.PrepTimeMinutes;
+        existingVersion.CookTimeMinutes = updatedVersion.CookTimeMinutes;
+
+        _context.Ingredients.RemoveRange(existingVersion.Ingredients);
+        existingVersion.Ingredients = updatedVersion.Ingredients
+            .Select(i => new Ingredient
+            {
+                Name = i.Name,
+                Quantity = i.Quantity
+            })
+            .ToList();
+
+        await _context.SaveChangesAsync();
+        return true;
+    }
+    
+    public async Task<RecipeVersion?> GetVersionAsync(int versionId)
+    {
+        return await _context.RecipeVersions
+            .Include(v => v.Ingredients)
+            .FirstOrDefaultAsync(v => v.Id == versionId);
+    }
 
     public async Task<bool> UpdateRecipeAsync(int id, Recipe updatedRecipe)
     {
