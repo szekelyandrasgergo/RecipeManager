@@ -11,5 +11,7 @@ public interface IRecipeService
     Task<bool> UpdateVersionAsync(int versionId, RecipeVersion updatedVersion);
     Task<RecipeVersion?> GetVersionAsync(int versionId);
     Task<bool> UpdateRecipeAsync(int id, Recipe recipe);
+    Task<bool> DeleteVersionAsync(int versionId);
     Task<bool> DeleteRecipeAsync(int id);
+    Task ResetVersionsWithNewAsync(int recipeId, RecipeVersion newVersion);
 }

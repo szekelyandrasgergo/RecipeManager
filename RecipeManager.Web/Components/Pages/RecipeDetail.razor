@@ -33,7 +33,13 @@ else
                             (Előkészítés: @version.PrepTimeMinutes perc, Főzés: @version.CookTimeMinutes perc)
                         </span>
                     </div>
-                    <a href="/recipes/versions/@version.Id/edit" class="btn btn-sm btn-outline-primary">Szerkesztés</a>
+                    <div>
+                        <a href="/recipes/versions/@version.Id/edit" class="btn btn-sm btn-outline-primary me-1">Szerkesztés</a>
+                        @if (recipe.Versions.Count > 1)
+                        {
+                            <button class="btn btn-sm btn-outline-danger" @onclick="() => DeleteVersion(version.Id)">Törlés</button>
+                        }
+                    </div>
                 </div>
 
                 <ul class="mt-2">
@@ -66,5 +72,15 @@ else
     {
         await RecipeService.DeleteRecipeAsync(Id);
         Navigation.NavigateTo("/recipes");
+    }
+
+    private async Task DeleteVersion(int versionId)
+    {
+        var success = await RecipeService.DeleteVersionAsync(versionId);
+        if (success)
+        {
+            recipe = await RecipeService.GetRecipeAsync(Id);
+            StateHasChanged();
+        }
     }
 }

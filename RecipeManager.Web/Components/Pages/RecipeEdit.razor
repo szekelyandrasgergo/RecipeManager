@@ -31,39 +31,36 @@ else
 @code {
     [Parameter] public int Id { get; set; }
     private Recipe? recipe;
+    private string? originalUrl;
 
     protected override async Task OnInitializedAsync()
     {
         recipe = await RecipeService.GetRecipeAsync(Id);
+        originalUrl = recipe?.SourceUrl;
     }
 
     private async Task SaveRecipe()
     {
-        if (recipe != null)
-        {
-            if (string.IsNullOrWhiteSpace(recipe.SourceUrl))
-            {
-                recipe.SourceUrl = null;
-                await RecipeService.UpdateRecipeAsync(Id, recipe);
-                Navigation.NavigateTo($"/recipes/{Id}");
-                return;
-            }
+        if (recipe == null) return;
 
+        if (string.IsNullOrWhiteSpace(recipe.SourceUrl))
+        {
+            recipe.SourceUrl = null;
+            await RecipeService.UpdateRecipeAsync(Id, recipe);
+            Navigation.NavigateTo($"/recipes/{Id}");
+            return;
+        }
+
+        if (originalUrl != recipe.SourceUrl)
+        {
             var imported = await ImportService.ImportFromUrlAsync(recipe.SourceUrl);
             if (imported != null)
             {
-                var latest = recipe.Versions.OrderByDescending(v => v.VersionNumber).FirstOrDefault();
-                if (latest != null)
-                {
-                    latest.Instructions = imported.Versions[0].Instructions;
-                    latest.PrepTimeMinutes = imported.Versions[0].PrepTimeMinutes;
-                    latest.CookTimeMinutes = imported.Versions[0].CookTimeMinutes;
-                    latest.Ingredients = imported.Versions[0].Ingredients;
-                }
+                await RecipeService.ResetVersionsWithNewAsync(Id, imported.Versions[0]);
             }
-
-            await RecipeService.UpdateRecipeAsync(Id, recipe);
-            Navigation.NavigateTo($"/recipes/{Id}");
         }
+
+        await RecipeService.UpdateRecipeAsync(Id, recipe);
+        Navigation.NavigateTo($"/recipes/{Id}");
     }
 }

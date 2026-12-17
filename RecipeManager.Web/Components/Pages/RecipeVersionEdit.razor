@@ -1,5 +1,5 @@
 ﻿@page "/recipes/versions/{versionId:int}/edit"
-@rendermode InteractiveServer
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
 @using RecipeManager.Core.Models
 @using RecipeManager.Core.Services
 @inject IRecipeService RecipeService
@@ -7,70 +7,64 @@
 
 <h3>Verzió szerkesztése</h3>
 
-@if (version == null)
-{
-    <p><em>Betöltés...</em></p>
-}
-else
-{
-    <EditForm Model="@version" OnValidSubmit="SaveVersion" FormName="EditVersion">
-        <div class="row">
-            <div class="col-md-6 mb-3">
-                <label>Előkészítési idő (perc):</label>
-                <InputNumber @bind-Value="version.PrepTimeMinutes" class="form-control" />
+<EditForm Model="@version" OnValidSubmit="SaveVersion">
+    <div class="row">
+        <div class="col-md-6 mb-3">
+            <label>Előkészítési idő (perc):</label>
+            <InputNumber @bind-Value="version.PrepTimeMinutes" class="form-control" />
+        </div>
+        <div class="col-md-6 mb-3">
+            <label>Főzési idő (perc):</label>
+            <InputNumber @bind-Value="version.CookTimeMinutes" class="form-control" />
+        </div>
+    </div>
+
+    <div class="mb-3">
+        <label>Elkészítési útmutató:</label>
+        <InputTextArea @bind-Value="version.Instructions" class="form-control" rows="4" />
+    </div>
+
+    <h5>Összetevők</h5>
+    @foreach (var ingredient in version.Ingredients)
+    {
+        <div class="row mb-2">
+            <div class="col">
+                <InputText @bind-Value="ingredient.Quantity" placeholder="Mennyiség" class="form-control" />
             </div>
-            <div class="col-md-6 mb-3">
-                <label>Főzési idő (perc):</label>
-                <InputNumber @bind-Value="version.CookTimeMinutes" class="form-control" />
+            <div class="col">
+                <InputText @bind-Value="ingredient.Name" placeholder="Összetevő neve" class="form-control" />
             </div>
         </div>
+    }
+    <button type="button" class="btn btn-secondary btn-sm mb-3" @onclick="AddIngredient">+ Új összetevő</button>
 
-        <div class="mb-3">
-            <label>Elkészítési útmutató:</label>
-            <InputTextArea @bind-Value="version.Instructions" class="form-control" rows="4" />
-        </div>
-
-        <h5>Összetevők</h5>
-        @foreach (var ingredient in version.Ingredients)
-        {
-            <div class="row mb-2">
-                <div class="col">
-                    <InputText @bind-Value="ingredient.Quantity" placeholder="Mennyiség" class="form-control" />
-                </div>
-                <div class="col">
-                    <InputText @bind-Value="ingredient.Name" placeholder="Összetevő neve" class="form-control" />
-                </div>
-            </div>
-        }
-        <button type="button" class="btn btn-secondary btn-sm mb-3" @onclick="AddIngredient">+ Új összetevő</button>
-
-        <br />
-        <button type="submit" class="btn btn-primary mt-3">Mentés</button>
-        <a href="/recipes/@version.RecipeId" class="btn btn-outline-secondary mt-3">Mégse</a>
-    </EditForm>
-}
+    <br />
+    <button type="submit" class="btn btn-primary mt-3">Mentés</button>
+    <a href="/recipes/@version.RecipeId" class="btn btn-outline-secondary mt-3">Mégse</a>
+</EditForm>
 
 @code {
     [Parameter] public int VersionId { get; set; }
-    private RecipeVersion? version;
+    private RecipeVersion version = new();
 
     protected override async Task OnInitializedAsync()
     {
-        version = await RecipeService.GetVersionAsync(VersionId);
+        var loaded = await RecipeService.GetVersionAsync(VersionId);
+        if (loaded != null)
+        {
+            version = loaded;
+        }
     }
 
     private void AddIngredient()
     {
-        if (version != null)
-        {
-            version.Ingredients.Add(new Ingredient());
-            StateHasChanged();
-        }
+        version.Ingredients.Add(new Ingredient());
+        StateHasChanged();
     }
 
     private async Task SaveVersion()
     {
-        if (version != null)
+        if (version.Id != 0)
         {
             await RecipeService.UpdateVersionAsync(version.Id, version);
             Navigation.NavigateTo($"/recipes/{version.RecipeId}");
