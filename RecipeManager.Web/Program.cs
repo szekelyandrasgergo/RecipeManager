@@ -8,6 +8,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 builder.Services.AddScoped<IRecipeService, RecipeService>();
+builder.Services.AddHttpClient<IRecipeImportService, RecipeImportService>();
 
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlite("Data Source=C:\\Users\\szeke\\Documents\\Projects\\RecipeManager\\recipes.db"));

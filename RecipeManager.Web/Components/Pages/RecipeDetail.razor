@@ -25,7 +25,7 @@ else
                 <ul>
                     @foreach (var ing in version.Ingredients)
                     {
-                        <li>@ing.Name - @ing.Quantity</li>
+                        <li>@ing.Quantity @ing.Name</li>
                     }
                 </ul>
                 <p>@version.Instructions</p>

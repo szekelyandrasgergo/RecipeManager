@@ -1,0 +1,135 @@
+﻿@page "/recipes/import"
+@rendermode InteractiveServer
+@using RecipeManager.Core.Models
+@using RecipeManager.Core.Services
+@inject IRecipeImportService ImportService
+@inject IRecipeService RecipeService
+@inject NavigationManager Navigation
+
+<h3>Recept importálása URL-ről</h3>
+
+<div class="mb-3">
+    <label>Recept URL-je:</label>
+    <input type="text" class="form-control" @bind="url" placeholder="https://..." />
+</div>
+
+<button class="btn btn-primary mb-3" @onclick="ImportUrl" disabled="@isImporting">
+    @if (isImporting)
+    {
+        <span>Kinyerés...</span>
+    }
+    else
+    {
+        <span>Kinyerés</span>
+    }
+</button>
+
+@if (errorMessage != null)
+{
+    <div class="alert alert-danger">@errorMessage</div>
+}
+
+@if (importedRecipe != null)
+{
+    <h5>Kinyert adatok (szerkeszthető)</h5>
+
+    <EditForm Model="@importedRecipe" OnValidSubmit="SaveRecipe" FormName="ImportRecipe">
+        <div class="mb-3">
+            <label>Recept neve:</label>
+            <InputText @bind-Value="importedRecipe.Name" class="form-control" />
+        </div>
+
+        @{
+            var version = importedRecipe.Versions[0];
+        }
+        <div class="row">
+            <div class="col-md-6 mb-3">
+                <label>Előkészítési idő (perc):</label>
+                <InputNumber @bind-Value="version.PrepTimeMinutes" class="form-control" />
+            </div>
+            <div class="col-md-6 mb-3">
+                <label>Főzési idő (perc):</label>
+                <InputNumber @bind-Value="version.CookTimeMinutes" class="form-control" />
+            </div>
+        </div>
+
+        <div class="mb-3">
+            <label>Elkészítési útmutató:</label>
+            <InputTextArea @bind-Value="version.Instructions" class="form-control" rows="4" />
+        </div>
+
+        <h5>Összetevők</h5>
+        @foreach (var ingredient in version.Ingredients)
+        {
+            <div class="row mb-2">
+                <div class="col">
+                    <InputText @bind-Value="ingredient.Quantity" placeholder="Mennyiség" class="form-control" />
+                </div>
+                <div class="col">
+                    <InputText @bind-Value="ingredient.Name" placeholder="Összetevő neve" class="form-control" />
+                </div>
+            </div>
+        }
+        <button type="button" class="btn btn-secondary btn-sm mb-3" @onclick="AddIngredient">+ Új összetevő</button>
+        <button type="button" class="btn btn-secondary btn-sm mb-3" @onclick="AddIngredient">+ Új összetevő</button>
+
+        <br />
+        <button type="submit" class="btn btn-primary mt-3">Mentés</button>
+        <a href="/recipes" class="btn btn-outline-secondary mt-3">Mégse</a>
+    </EditForm>
+}
+
+@code {
+    private string url = string.Empty;
+    private Recipe? importedRecipe;
+    private string? errorMessage;
+    private bool isImporting;
+
+    private async Task ImportUrl()
+    {
+        errorMessage = null;
+        importedRecipe = null;
+
+        if (string.IsNullOrWhiteSpace(url))
+        {
+            errorMessage = "Kérlek, adj meg egy URL-t.";
+            return;
+        }
+
+        isImporting = true;
+        try
+        {
+            importedRecipe = await ImportService.ImportFromUrlAsync(url);
+            if (importedRecipe == null)
+            {
+                errorMessage = "Nem sikerült a recept kinyerése ebből az URL-ből.";
+            }
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Hiba történt: {ex.Message}";
+        }
+        finally
+        {
+            isImporting = false;
+        }
+    }
+
+    private void AddIngredient()
+    {
+        if (importedRecipe != null)
+        {
+            importedRecipe.Versions[0].Ingredients.Add(new Ingredient());
+            StateHasChanged();
+        }
+    }
+
+    private async Task SaveRecipe()
+    {
+        if (importedRecipe != null)
+        {
+            await RecipeService.CreateRecipeAsync(importedRecipe);
+            Navigation.NavigateTo("/recipes");
+        }
+    }
+}
