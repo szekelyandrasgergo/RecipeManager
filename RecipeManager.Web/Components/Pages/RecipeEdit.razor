@@ -1,0 +1,69 @@
+﻿@page "/recipes/{id:int}/edit"
+@rendermode InteractiveServer
+@using RecipeManager.Core.Models
+@using RecipeManager.Core.Services
+@inject IRecipeService RecipeService
+@inject NavigationManager Navigation
+@inject IRecipeImportService ImportService
+
+<h3>Recept szerkesztése</h3>
+
+@if (recipe == null)
+{
+    <p><em>Betöltés...</em></p>
+}
+else
+{
+    <EditForm Model="@recipe" OnValidSubmit="SaveRecipe" FormName="EditRecipe">
+        <div class="mb-3">
+            <label>Recept neve:</label>
+            <InputText @bind-Value="recipe.Name" class="form-control" />
+        </div>
+        <div class="mb-3">
+            <label>Forrás URL:</label>
+            <InputText @bind-Value="recipe.SourceUrl" class="form-control" />
+        </div>
+        <button type="submit" class="btn btn-primary">Mentés</button>
+        <a href="/recipes/@Id" class="btn btn-outline-secondary">Mégse</a>
+    </EditForm>
+}
+
+@code {
+    [Parameter] public int Id { get; set; }
+    private Recipe? recipe;
+
+    protected override async Task OnInitializedAsync()
+    {
+        recipe = await RecipeService.GetRecipeAsync(Id);
+    }
+
+    private async Task SaveRecipe()
+    {
+        if (recipe != null)
+        {
+            if (string.IsNullOrWhiteSpace(recipe.SourceUrl))
+            {
+                recipe.SourceUrl = null;
+                await RecipeService.UpdateRecipeAsync(Id, recipe);
+                Navigation.NavigateTo($"/recipes/{Id}");
+                return;
+            }
+
+            var imported = await ImportService.ImportFromUrlAsync(recipe.SourceUrl);
+            if (imported != null)
+            {
+                var latest = recipe.Versions.OrderByDescending(v => v.VersionNumber).FirstOrDefault();
+                if (latest != null)
+                {
+                    latest.Instructions = imported.Versions[0].Instructions;
+                    latest.PrepTimeMinutes = imported.Versions[0].PrepTimeMinutes;
+                    latest.CookTimeMinutes = imported.Versions[0].CookTimeMinutes;
+                    latest.Ingredients = imported.Versions[0].Ingredients;
+                }
+            }
+
+            await RecipeService.UpdateRecipeAsync(Id, recipe);
+            Navigation.NavigateTo($"/recipes/{Id}");
+        }
+    }
+}
