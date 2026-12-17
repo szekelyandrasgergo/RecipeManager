@@ -31,19 +31,27 @@
     </div>
 
     <h5>Összetevők</h5>
-    @foreach (var ingredient in CurrentVersion.Ingredients)
+    @for (int i = 0; i < CurrentVersion.Ingredients.Count; i++)
     {
+        var ingredient = CurrentVersion.Ingredients[i];
+        var index = i;
+
         <div class="row mb-2">
+            <div class="col">
+                <InputText @bind-Value="ingredient.Quantity" placeholder="Mennyiség (pl. 200g)" class="form-control" />
+            </div>
             <div class="col">
                 <InputText @bind-Value="ingredient.Name" placeholder="Összetevő neve" class="form-control" />
             </div>
-            <div class="col">
-                <InputText @bind-Value="ingredient.Quantity" placeholder="Mennyiség (pl. 200g)" class="form-control" />
+            <div class="col-auto">
+                <button type="button" class="btn btn-outline-danger" @onclick="() => RemoveIngredient(index)" title="Törlés">
+                    🗑
+                </button>
             </div>
         </div>
     }
     <button type="button" class="btn btn-secondary btn-sm mb-3" @onclick="AddIngredient">+ Új összetevő</button>
-    
+
     <br />
     <button type="submit" class="btn btn-primary mt-3">Mentés</button>
     <a href="/recipes" class="btn btn-outline-secondary mt-3">Mégse</a>
@@ -68,6 +76,15 @@
     {
         CurrentVersion.Ingredients.Add(new Ingredient());
         StateHasChanged();
+    }
+
+    private void RemoveIngredient(int index)
+    {
+        if (index >= 0 && index < CurrentVersion.Ingredients.Count)
+        {
+            CurrentVersion.Ingredients.RemoveAt(index);
+            StateHasChanged();
+        }
     }
 
     private async Task SaveRecipe()

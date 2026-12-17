@@ -59,8 +59,11 @@
         </div>
 
         <h5>Összetevők</h5>
-        @foreach (var ingredient in version.Ingredients)
+        @for (int i = 0; i < version.Ingredients.Count; i++)
         {
+            var ingredient = version.Ingredients[i];
+            var index = i;
+
             <div class="row mb-2">
                 <div class="col">
                     <InputText @bind-Value="ingredient.Quantity" placeholder="Mennyiség" class="form-control" />
@@ -68,9 +71,13 @@
                 <div class="col">
                     <InputText @bind-Value="ingredient.Name" placeholder="Összetevő neve" class="form-control" />
                 </div>
+                <div class="col-auto">
+                    <button type="button" class="btn btn-outline-danger" @onclick="() => RemoveIngredient(index)" title="Törlés">
+                        🗑
+                    </button>
+                </div>
             </div>
         }
-        <button type="button" class="btn btn-secondary btn-sm mb-3" @onclick="AddIngredient">+ Új összetevő</button>
         <button type="button" class="btn btn-secondary btn-sm mb-3" @onclick="AddIngredient">+ Új összetevő</button>
 
         <br />
@@ -120,6 +127,17 @@
         if (importedRecipe != null)
         {
             importedRecipe.Versions[0].Ingredients.Add(new Ingredient());
+            StateHasChanged();
+        }
+    }
+
+    private void RemoveIngredient(int index)
+    {
+        if (importedRecipe != null &&
+            index >= 0 &&
+            index < importedRecipe.Versions[0].Ingredients.Count)
+        {
+            importedRecipe.Versions[0].Ingredients.RemoveAt(index);
             StateHasChanged();
         }
     }

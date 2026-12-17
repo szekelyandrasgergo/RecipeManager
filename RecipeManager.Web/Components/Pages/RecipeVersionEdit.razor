@@ -25,14 +25,22 @@
     </div>
 
     <h5>Összetevők</h5>
-    @foreach (var ingredient in version.Ingredients)
+    @for (int i = 0; i < version.Ingredients.Count; i++)
     {
+        var ingredient = version.Ingredients[i];
+        var index = i;
+
         <div class="row mb-2">
             <div class="col">
                 <InputText @bind-Value="ingredient.Quantity" placeholder="Mennyiség" class="form-control" />
             </div>
             <div class="col">
                 <InputText @bind-Value="ingredient.Name" placeholder="Összetevő neve" class="form-control" />
+            </div>
+            <div class="col-auto">
+                <button type="button" class="btn btn-outline-danger" @onclick="() => RemoveIngredient(index)" title="Törlés">
+                    🗑
+                </button>
             </div>
         </div>
     }
@@ -60,6 +68,15 @@
     {
         version.Ingredients.Add(new Ingredient());
         StateHasChanged();
+    }
+
+    private void RemoveIngredient(int index)
+    {
+        if (index >= 0 && index < version.Ingredients.Count)
+        {
+            version.Ingredients.RemoveAt(index);
+            StateHasChanged();
+        }
     }
 
     private async Task SaveVersion()
