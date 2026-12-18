@@ -6,45 +6,90 @@
 
 <h3>Receptek listája</h3>
 
-<a href="/recipes/create" class="btn btn-primary mb-3">Új recept</a>
-<a href="/recipes/import" class="btn btn-secondary mb-3">Importálás URL-ről</a>
+<div class="d-flex gap-2 mb-3">
+    <a href="/recipes/create" class="btn btn-primary">Új recept</a>
+    <a href="/recipes/import" class="btn btn-secondary">Importálás URL-ről</a>
+</div>
+
+<div class="row mb-3">
+    <div class="col-md-3">
+        <label class="form-label">Név keresése:</label>
+        <input type="text" class="form-control" @bind="searchText" @bind:event="oninput" />
+    </div>
+    <div class="col-md-3">
+        <label class="form-label">Max összetevő:</label>
+        <input type="number" class="form-control" @bind="maxIngredients" @bind:event="oninput"/>
+    </div>
+    <div class="col-md-3">
+        <label class="form-label">Max idő (perc):</label>
+        <input type="number" class="form-control" @bind="maxTotalTime" @bind:event="oninput"/>
+    </div>
+    <div class="col-md-3">
+        <label class="form-label">Max bonyolultság:</label>
+        <select class="form-select" @bind="maxStars">
+            <option value="0">Mind</option>
+            <option value="1">★</option>
+            <option value="2">★★</option>
+            <option value="3">★★★</option>
+            <option value="4">★★★★</option>
+            <option value="5">★★★★★</option>
+        </select>
+    </div>
+</div>
 
 @if (recipes == null)
 {
     <p><em>Betöltés...</em></p>
 }
-else if (!recipes.Any())
+else if (!GetFilteredAndSortedRecipes().Any())
 {
-    <p>Nincs még recept az adatbázisban.</p>
+    <p>Nincs a szűrésnek megfelelő recept.</p>
 }
 else
 {
     <table class="table table-striped">
         <thead>
-        <tr>
-            <th>Név</th>
-            <th>Verziók száma</th>
-            <th>Összetevők (legutóbbi verzió)</th>
-            <th>Műveletek</th>
-        </tr>
+            <tr>
+                <th style="cursor: pointer;" @onclick='() => SortBy("Name")'>
+                    Név @GetSortIndicator("Name")
+                </th>
+                <th style="cursor: pointer;" @onclick='() => SortBy("Versions")'>
+                    Verziók száma @GetSortIndicator("Versions")
+                </th>
+                <th style="cursor: pointer;" title="Összetevők száma szerint, azon belül idő szerint növekvő"
+                    @onclick='() => SortBy("Ingredients")'>
+                    Összetevők (legutóbbi verzió) @GetSortIndicator("Ingredients")
+                </th>
+                <th style="cursor: pointer;" title="Teljes idő szerint, azon belül összetevők száma szerint"
+                    @onclick='() => SortBy("TotalTime")'>
+                    Teljes idő (perc) @GetSortIndicator("TotalTime")
+                </th>
+                <th style="cursor: pointer;" title="Bonyolultság szerint, azon belül idő szerint növekvő"
+                    @onclick='() => SortBy("Complexity")'>
+                    Bonyolultság @GetSortIndicator("Complexity")
+                </th>
+                <th>Műveletek</th>
+            </tr>
         </thead>
         <tbody>
-        @foreach (var recipe in recipes)
+        @foreach (var recipe in GetFilteredAndSortedRecipes())
         {
+            var latestVersion = recipe.Versions
+                .OrderByDescending(v => v.VersionNumber)
+                .FirstOrDefault();
+            var ingredientCount = latestVersion?.Ingredients.Count ?? 0;
+            var totalTime = (latestVersion?.PrepTimeMinutes ?? 0) + (latestVersion?.CookTimeMinutes ?? 0);
+            var stars = RecipeComplexityCalculator.CalculateStars(recipe);
+
             <tr>
                 <td>@recipe.Name</td>
                 <td>@recipe.Versions.Count</td>
+                <td>@ingredientCount db</td>
+                <td>@totalTime perc</td>
                 <td>
-                    @{
-                        var latestVersion = recipe.Versions.OrderByDescending(v => v.VersionNumber).FirstOrDefault();
-                        if (latestVersion != null && latestVersion.Ingredients.Any())
-                        {
-                            <span>@latestVersion.Ingredients.Count db</span>
-                        }
-                        else
-                        {
-                            <span>Nincs adat</span>
-                        }
+                    @for (int s = 1; s <= 5; s++)
+                    {
+                        <span style="color: @(s <= stars ? "gold" : "lightgray")">★</span>
                     }
                 </td>
                 <td>
@@ -58,9 +103,88 @@ else
 
 @code {
     private List<Recipe>? recipes;
+    private string sortColumn = "Name";
+    private bool sortAscending = true;
+
+    private int? maxIngredients;
+    private int? maxTotalTime;
+    private int maxStars = 0;
+    private string searchText = "";
 
     protected override async Task OnInitializedAsync()
     {
         recipes = await RecipeService.GetAllRecipesAsync();
+    }
+
+    private void SortBy(string column)
+    {
+        if (sortColumn == column)
+        {
+            sortAscending = !sortAscending;
+        }
+        else
+        {
+            sortColumn = column;
+            sortAscending = true;
+        }
+    }
+
+    private string GetSortIndicator(string column)
+    {
+        if (sortColumn != column) return "";
+        return sortAscending ? "▲" : "▼";
+    }
+
+    private int GetLatestIngredientCount(Recipe r) =>
+        r.Versions.OrderByDescending(v => v.VersionNumber).FirstOrDefault()?.Ingredients.Count ?? 0;
+
+    private int GetLatestTotalTime(Recipe r)
+    {
+        var latest = r.Versions.OrderByDescending(v => v.VersionNumber).FirstOrDefault();
+        return (latest?.PrepTimeMinutes ?? 0) + (latest?.CookTimeMinutes ?? 0);
+    }
+
+    private IEnumerable<Recipe> GetFilteredAndSortedRecipes()
+    {
+        if (recipes == null) return Enumerable.Empty<Recipe>();
+
+        IEnumerable<Recipe> query = recipes;
+
+        if (!string.IsNullOrWhiteSpace(searchText))
+            query = query.Where(r => r.Name.Contains(searchText, StringComparison.OrdinalIgnoreCase));
+
+        if (maxIngredients.HasValue)
+            query = query.Where(r => GetLatestIngredientCount(r) <= maxIngredients.Value);
+
+        if (maxTotalTime.HasValue)
+            query = query.Where(r => GetLatestTotalTime(r) <= maxTotalTime.Value);
+
+        if (maxStars > 0)
+            query = query.Where(r => RecipeComplexityCalculator.CalculateStars(r) <= maxStars);
+
+        return sortColumn switch
+        {
+            "Name" => sortAscending
+                ? query.OrderBy(r => r.Name)
+                : query.OrderByDescending(r => r.Name),
+
+            "Versions" => sortAscending
+                ? query.OrderBy(r => r.Versions.Count).ThenBy(r => r.Name)
+                : query.OrderByDescending(r => r.Versions.Count).ThenBy(r => r.Name),
+
+            "Ingredients" => sortAscending
+                ? query.OrderBy(r => GetLatestIngredientCount(r)).ThenBy(r => GetLatestTotalTime(r))
+                : query.OrderByDescending(r => GetLatestIngredientCount(r)).ThenBy(r => GetLatestTotalTime(r)),
+
+            "TotalTime" => sortAscending
+                ? query.OrderBy(r => GetLatestTotalTime(r)).ThenBy(r => GetLatestIngredientCount(r))
+                : query.OrderByDescending(r => GetLatestTotalTime(r)).ThenBy(r => GetLatestIngredientCount(r)),
+
+            "Complexity" => sortAscending
+                ? query.OrderBy(r => RecipeComplexityCalculator.CalculateScore(r)).ThenBy(r => GetLatestTotalTime(r))
+                : query.OrderByDescending(r => RecipeComplexityCalculator.CalculateScore(r)).ThenBy(r => GetLatestTotalTime(r)),
+
+            _ => query.OrderBy(r => r.Name)
+        };
     }
 }
