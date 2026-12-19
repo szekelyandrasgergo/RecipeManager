@@ -1,9 +1,13 @@
 ﻿@page "/recipes/{id:int}"
 @rendermode InteractiveServer
+@using System.Security.Claims
+@using Microsoft.AspNetCore.Components.Authorization
 @using RecipeManager.Core.Models
 @using RecipeManager.Core.Services
 @inject IRecipeService RecipeService
 @inject NavigationManager Navigation
+@inject AuthenticationStateProvider AuthProvider
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
 
 @if (recipe == null)
 {
@@ -62,24 +66,33 @@ else
 @code {
     [Parameter] public int Id { get; set; }
     private Recipe? recipe;
+    private string? userId;
 
     protected override async Task OnInitializedAsync()
     {
-        recipe = await RecipeService.GetRecipeAsync(Id);
+        var authState = await AuthProvider.GetAuthenticationStateAsync();
+        userId = authState.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+        if (userId != null)
+        {
+            recipe = await RecipeService.GetRecipeAsync(Id, userId);
+        }
     }
 
     private async Task DeleteRecipe()
     {
-        await RecipeService.DeleteRecipeAsync(Id);
+        if (userId == null) return;
+        await RecipeService.DeleteRecipeAsync(Id, userId);
         Navigation.NavigateTo("/recipes");
     }
 
     private async Task DeleteVersion(int versionId)
     {
-        var success = await RecipeService.DeleteVersionAsync(versionId);
-        if (success)
+        if (userId == null) return;
+        var success = await RecipeService.DeleteVersionAsync(versionId, userId);
+        if (success && recipe != null)
         {
-            recipe = await RecipeService.GetRecipeAsync(Id);
+            recipe = await RecipeService.GetRecipeAsync(Id, userId);
             StateHasChanged();
         }
     }

@@ -1,12 +1,15 @@
-﻿@page "/recipes/{id:int}/edit"
+﻿@page "/recipes/{recipeId:int}/new-version"
 @rendermode InteractiveServer
+@using System.Security.Claims
+@using Microsoft.AspNetCore.Components.Authorization
 @using RecipeManager.Core.Models
 @using RecipeManager.Core.Services
 @inject IRecipeService RecipeService
 @inject NavigationManager Navigation
-@inject IRecipeImportService ImportService
+@inject AuthenticationStateProvider AuthProvider
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
 
-<h3>Recept szerkesztése</h3>
+<h3>Új verzió létrehozása</h3>
 
 @if (recipe == null)
 {
@@ -14,53 +17,105 @@
 }
 else
 {
-    <EditForm Model="@recipe" OnValidSubmit="SaveRecipe" FormName="EditRecipe">
-        <div class="mb-3">
-            <label>Recept neve:</label>
-            <InputText @bind-Value="recipe.Name" class="form-control" />
+    <h4>Recept: @recipe.Name</h4>
+
+    <EditForm Model="@newVersion" OnValidSubmit="SaveVersion" FormName="CreateVersion">
+        <div class="row">
+            <div class="col-md-6 mb-3">
+                <label>Előkészítési idő (perc):</label>
+                <InputNumber @bind-Value="newVersion.PrepTimeMinutes" class="form-control" />
+            </div>
+            <div class="col-md-6 mb-3">
+                <label>Főzési idő (perc):</label>
+                <InputNumber @bind-Value="newVersion.CookTimeMinutes" class="form-control" />
+            </div>
         </div>
+
         <div class="mb-3">
-            <label>Forrás URL:</label>
-            <InputText @bind-Value="recipe.SourceUrl" class="form-control" />
+            <label>Elkészítési útmutató:</label>
+            <InputTextArea @bind-Value="newVersion.Instructions" class="form-control" rows="4" />
         </div>
-        <button type="submit" class="btn btn-primary">Mentés</button>
-        <a href="/recipes/@Id" class="btn btn-outline-secondary">Mégse</a>
+
+        <h5>Összetevők</h5>
+        @for (int i = 0; i < newVersion.Ingredients.Count; i++)
+        {
+            var ingredient = newVersion.Ingredients[i];
+            var index = i;
+
+            <div class="row mb-2">
+                <div class="col">
+                    <InputText @bind-Value="ingredient.Quantity" placeholder="Mennyiség (pl. 200g)" class="form-control" />
+                </div>
+                <div class="col">
+                    <InputText @bind-Value="ingredient.Name" placeholder="Összetevő neve" class="form-control" />
+                </div>
+                <div class="col-auto">
+                    <button type="button" class="btn btn-outline-danger" @onclick="() => RemoveIngredient(index)" title="Törlés">
+                        🗑
+                    </button>
+                </div>
+            </div>
+        }
+        <button type="button" class="btn btn-secondary btn-sm mb-3" @onclick="AddIngredient">+ Új összetevő</button>
+
+        <br />
+        <button type="submit" class="btn btn-primary mt-3">Új verzió mentése</button>
+        <a href="/recipes/@RecipeId" class="btn btn-outline-secondary mt-3">Mégse</a>
     </EditForm>
 }
 
 @code {
-    [Parameter] public int Id { get; set; }
+    [Parameter] public int RecipeId { get; set; }
     private Recipe? recipe;
-    private string? originalUrl;
+    private RecipeVersion newVersion = new();
+    private string? userId;
 
     protected override async Task OnInitializedAsync()
     {
-        recipe = await RecipeService.GetRecipeAsync(Id);
-        originalUrl = recipe?.SourceUrl;
-    }
+        var authState = await AuthProvider.GetAuthenticationStateAsync();
+        userId = authState.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
 
-    private async Task SaveRecipe()
-    {
-        if (recipe == null) return;
-
-        if (string.IsNullOrWhiteSpace(recipe.SourceUrl))
+        if (userId != null)
         {
-            recipe.SourceUrl = null;
-            await RecipeService.UpdateRecipeAsync(Id, recipe);
-            Navigation.NavigateTo($"/recipes/{Id}");
-            return;
-        }
-
-        if (originalUrl != recipe.SourceUrl)
-        {
-            var imported = await ImportService.ImportFromUrlAsync(recipe.SourceUrl);
-            if (imported != null)
+            recipe = await RecipeService.GetRecipeAsync(RecipeId, userId);
+            if (recipe != null && recipe.Versions.Any())
             {
-                await RecipeService.ResetVersionsWithNewAsync(Id, imported.Versions[0]);
+                var latest = recipe.Versions.OrderByDescending(v => v.VersionNumber).First();
+                newVersion.PrepTimeMinutes = latest.PrepTimeMinutes;
+                newVersion.CookTimeMinutes = latest.CookTimeMinutes;
+                newVersion.Instructions = latest.Instructions;
+
+                newVersion.Ingredients = latest.Ingredients
+                    .Select(i => new Ingredient { Name = i.Name, Quantity = i.Quantity })
+                    .ToList();
             }
         }
 
-        await RecipeService.UpdateRecipeAsync(Id, recipe);
-        Navigation.NavigateTo($"/recipes/{Id}");
+        if (!newVersion.Ingredients.Any())
+        {
+            newVersion.Ingredients.Add(new Ingredient());
+        }
+    }
+
+    private void AddIngredient()
+    {
+        newVersion.Ingredients.Add(new Ingredient());
+        StateHasChanged();
+    }
+
+    private void RemoveIngredient(int index)
+    {
+        if (index >= 0 && index < newVersion.Ingredients.Count)
+        {
+            newVersion.Ingredients.RemoveAt(index);
+            StateHasChanged();
+        }
+    }
+
+    private async Task SaveVersion()
+    {
+        if (userId == null) return;
+        await RecipeService.AddVersionAsync(RecipeId, newVersion, userId);
+        Navigation.NavigateTo($"/recipes/{RecipeId}");
     }
 }

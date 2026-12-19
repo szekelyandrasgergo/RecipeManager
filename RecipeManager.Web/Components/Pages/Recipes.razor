@@ -1,8 +1,12 @@
 ﻿@page "/recipes"
+@using System.Security.Claims
+@using Microsoft.AspNetCore.Components.Authorization
 @using RecipeManager.Core.Models
 @using RecipeManager.Core.Services
 @inject IRecipeService RecipeService
+@inject AuthenticationStateProvider AuthProvider
 @rendermode InteractiveServer
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
 
 <h3>Receptek listája</h3>
 
@@ -18,11 +22,11 @@
     </div>
     <div class="col-md-3">
         <label class="form-label">Max összetevő:</label>
-        <input type="number" class="form-control" @bind="maxIngredients" @bind:event="oninput"/>
+        <input type="number" class="form-control" @bind="maxIngredients" @bind:event="oninput" />
     </div>
     <div class="col-md-3">
         <label class="form-label">Max idő (perc):</label>
-        <input type="number" class="form-control" @bind="maxTotalTime" @bind:event="oninput"/>
+        <input type="number" class="form-control" @bind="maxTotalTime" @bind:event="oninput" />
     </div>
     <div class="col-md-3">
         <label class="form-label">Max bonyolultság:</label>
@@ -103,6 +107,7 @@ else
 
 @code {
     private List<Recipe>? recipes;
+    private string? userId;
     private string sortColumn = "Name";
     private bool sortAscending = true;
 
@@ -113,7 +118,13 @@ else
 
     protected override async Task OnInitializedAsync()
     {
-        recipes = await RecipeService.GetAllRecipesAsync();
+        var authState = await AuthProvider.GetAuthenticationStateAsync();
+        userId = authState.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+        if (userId != null)
+        {
+            recipes = await RecipeService.GetAllRecipesAsync(userId);
+        }
     }
 
     private void SortBy(string column)

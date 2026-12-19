@@ -1,0 +1,40 @@
+﻿@page
+@model RecipeManager.Web.Pages.Account.RegisterModel
+@{
+    Layout = null;
+    ViewData["Title"] = "Regisztráció";
+}
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Regisztráció</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+</head>
+<body>
+<div class="container mt-4">
+    <h3>Regisztráció</h3>
+
+    <form method="post">
+        <div class="mb-3">
+            <label>Email:</label>
+            <input asp-for="Input.Email" class="form-control" />
+            <span asp-validation-for="Input.Email" class="text-danger"></span>
+        </div>
+        <div class="mb-3">
+            <label>Jelszó:</label>
+            <input asp-for="Input.Password" type="password" class="form-control" />
+            <span asp-validation-for="Input.Password" class="text-danger"></span>
+        </div>
+
+        @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+        {
+            <div class="alert alert-danger">@Model.ErrorMessage</div>
+        }
+
+        <button type="submit" class="btn btn-primary">Regisztráció</button>
+        <a href="/Account/Login" class="btn btn-outline-secondary ms-2">Bejelentkezés</a>
+    </form>
+</div>
+</body>
+</html>

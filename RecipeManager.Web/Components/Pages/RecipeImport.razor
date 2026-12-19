@@ -1,10 +1,14 @@
 ﻿@page "/recipes/import"
 @rendermode InteractiveServer
+@using System.Security.Claims
+@using Microsoft.AspNetCore.Components.Authorization
 @using RecipeManager.Core.Models
 @using RecipeManager.Core.Services
 @inject IRecipeImportService ImportService
 @inject IRecipeService RecipeService
 @inject NavigationManager Navigation
+@inject AuthenticationStateProvider AuthProvider
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
 
 <h3>Recept importálása URL-ről</h3>
 
@@ -91,6 +95,13 @@
     private Recipe? importedRecipe;
     private string? errorMessage;
     private bool isImporting;
+    private string? userId;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var authState = await AuthProvider.GetAuthenticationStateAsync();
+        userId = authState.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+    }
 
     private async Task ImportUrl()
     {
@@ -144,9 +155,9 @@
 
     private async Task SaveRecipe()
     {
-        if (importedRecipe != null)
+        if (importedRecipe != null && userId != null)
         {
-            await RecipeService.CreateRecipeAsync(importedRecipe);
+            await RecipeService.CreateRecipeAsync(importedRecipe, userId);
             Navigation.NavigateTo("/recipes");
         }
     }

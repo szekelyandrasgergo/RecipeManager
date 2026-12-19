@@ -1,23 +1,54 @@
-﻿<div class="top-row ps-3 navbar navbar-dark">
+﻿@using Microsoft.AspNetCore.Components.Authorization
+
+<div class="top-row ps-3 navbar navbar-dark">
     <div class="container-fluid">
-        <a class="navbar-brand" href="">RecipeManager.Web</a>
+        <a class="navbar-brand" href="recipes">RecipeManager</a>
     </div>
 </div>
 
-<input type="checkbox" title="Navigation menu" class="navbar-toggler"/>
+<input type="checkbox" title="Navigation menu" class="navbar-toggler" />
 
 <div class="nav-scrollable" onclick="document.querySelector('.navbar-toggler').click()">
-    <nav class="nav flex-column">
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="" Match="NavLinkMatch.All">
-                <span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span> Home
-            </NavLink>
-            <div class="nav-item px-3">
-                <NavLink class="nav-link" href="recipes">
-                    <span class="bi bi-list-nested-nav-menu" aria-hidden="true"></span> Receptek
-                </NavLink>
-            </div>
-        </div>
-
+    <nav class="flex-column d-flex h-100">
+        <AuthorizeView>
+            <Authorized>
+                <div>
+                    <div class="nav-item px-3">
+                        <NavLink class="nav-link" href="recipes">
+                            <span class="bi bi-list-nested-nav-menu" aria-hidden="true"></span> Receptek
+                        </NavLink>
+                    </div>
+                    <div class="nav-item px-3">
+                        <NavLink class="nav-link" href="recipes/create">
+                            <span class="bi bi-plus-circle-nav-menu" aria-hidden="true"></span> Új recept
+                        </NavLink>
+                    </div>
+                    <div class="nav-item px-3">
+                        <NavLink class="nav-link" href="recipes/import">
+                            <span class="bi bi-cloud-arrow-down-nav-menu" aria-hidden="true"></span> Importálás
+                        </NavLink>
+                    </div>
+                </div>
+                <div class="nav-item px-3 mt-auto">
+                    <a href="/Account/Logout" class="nav-link">
+                        <span class="bi bi-box-arrow-right-nav-menu" aria-hidden="true"></span> Kijelentkezés
+                    </a>
+                </div>
+            </Authorized>
+            <NotAuthorized>
+                <div>
+                    <div class="nav-item px-3">
+                        <NavLink class="nav-link" href="/Account/Login">
+                            <span class="bi bi-box-arrow-in-right-nav-menu" aria-hidden="true"></span> Bejelentkezés
+                        </NavLink>
+                    </div>
+                    <div class="nav-item px-3">
+                        <NavLink class="nav-link" href="/Account/Register">
+                            <span class="bi bi-person-plus-nav-menu" aria-hidden="true"></span> Regisztráció
+                        </NavLink>
+                    </div>
+                </div>
+            </NotAuthorized>
+        </AuthorizeView>
     </nav>
 </div>
